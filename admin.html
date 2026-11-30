@@ -429,9 +429,7 @@ $('productForm').onsubmit = async e=>{
     const id = $('productId').value;
     const image = $('productImage').value.trim();
 
-    if(image && !/^https:\/\//i.test(image)){
-      throw new Error('Ссылка должна начинаться с https://');
-    }
+   
 
     const product = {
       name: $('productName').value.trim(),
