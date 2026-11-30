@@ -1,0 +1,316 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLACK COFFEE | ADMIN</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
+header{padding:24px;border-bottom:1px solid #333}
+h1,h2{color:#d4af37}
+h1{font-size:26px;margin:0}
+main{max-width:1100px;margin:auto;padding:20px}
+.panel{background:#1c1c1c;padding:22px;border-radius:16px;margin-bottom:16px}
+input,select,button{font:inherit;padding:12px;border-radius:8px;margin:5px 0}
+input,select{background:#262626;color:white;border:1px solid #444;width:100%}
+button{background:#d4af37;color:#111;border:0;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.stat{background:#202020;padding:20px;border-radius:12px}
+.stat strong{display:block;color:#d4af37;font-size:26px;margin-top:10px}
+#login{max-width:400px;margin:60px auto}
+.order{border:1px solid #333;border-radius:12px;padding:18px;margin:14px 0;overflow-wrap:anywhere}
+.order.new{border-color:#d4af37}
+.muted{color:#aaa;font-size:14px}
+.error{color:#ff8585}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<header>
+<h1>BLACK COFFEE</h1>
+<p class="muted">Панель администратора</p>
+</header>
+
+<main>
+<section id="login" class="panel">
+<h2>Вход в систему</h2>
+<form id="loginForm">
+<input id="email" type="email" placeholder="Электронная почта" required>
+<input id="password" type="password" placeholder="Пароль" required>
+<button type="submit">Войти</button>
+</form>
+<p id="loginError" class="error"></p>
+</section>
+
+<section id="dashboard" hidden>
+<button id="logout">Выйти</button>
+<button id="sound">Включить звук</button>
+<button id="refresh">Обновить</button>
+
+<h2>Обзор заказов</h2>
+<div class="stats">
+<div class="stat">Новые<strong id="newCount">0</strong></div>
+<div class="stat">В работе<strong id="activeCount">0</strong></div>
+<div class="stat">Выполнено<strong id="doneCount">0</strong></div>
+<div class="stat">Сумма выполненных<strong id="revenue">0 ₽</strong></div>
+</div>
+
+<h2>Заказы</h2>
+<select id="filter">
+<option value="all">Все заказы</option>
+<option value="new">Новые</option>
+<option value="accepted">Принятые</option>
+<option value="cooking">Готовятся</option>
+<option value="ready">Готовые</option>
+<option value="completed">Выполненные</option>
+<option value="cancelled">Отменённые</option>
+</select>
+<p id="message" class="muted"></p>
+<div id="orders"></div>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = 'ВСТАВЬ_URL';
+const SUPABASE_KEY = 'ВСТАВЬ_PUBLIC_KEY';
+
+const db = supabase.createClient(
+  SUPABASE_URL.replace(/\/rest\/v1\/?$/, '').replace(/\/$/, ''),
+  SUPABASE_KEY
+);
+
+const $ = id => document.getElementById(id);
+const statuses = {
+  new:'Новый',
+  accepted:'Принят',
+  cooking:'Готовится',
+  ready:'Готов',
+  completed:'Выполнен',
+  cancelled:'Отменён'
+};
+
+let orders = [];
+let timer = null;
+let audio = null;
+let known = null;
+let active = false;
+let loading = false;
+let generation = 0;
+
+function money(n){
+  return Number(n).toLocaleString('ru-RU')+' ₽';
+}
+
+function escapeHtml(value){
+  return String(value ?? '').replace(/[&<>"']/g,
+    c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
+    '"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function beep(){
+  if(!audio || audio.state !== 'running') return;
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+  oscillator.connect(gain);
+  gain.connect(audio.destination);
+  oscillator.frequency.value = 850;
+  gain.gain.value = 0.12;
+  oscillator.start();
+  oscillator.stop(audio.currentTime+0.5);
+}
+
+$('sound').onclick = async ()=>{
+  try{
+    audio = audio || new AudioContext();
+    await audio.resume();
+    beep();
+    $('sound').textContent='Звук включён';
+  }catch(e){
+    $('message').textContent=e.message;
+  }
+};
+
+function reset(){
+  active=false;
+  generation++;
+  clearInterval(timer);
+  timer=null;
+  known=null;
+  orders=[];
+  $('orders').replaceChildren();
+  $('dashboard').hidden=true;
+  $('login').hidden=false;
+}
+
+async function openDashboard(){
+  const {data,error}=await db.rpc('is_admin');
+
+  if(error || data!==true){
+    await db.auth.signOut();
+    reset();
+    $('loginError').textContent='Нет доступа администратора';
+    return;
+  }
+
+  active=true;
+  $('login').hidden=true;
+  $('dashboard').hidden=false;
+  clearInterval(timer);
+  await loadOrders();
+  if(active) timer=setInterval(loadOrders,10000);
+}
+
+$('loginForm').onsubmit=async e=>{
+  e.preventDefault();
+  $('loginError').textContent='';
+  const btn=e.target.querySelector('button');
+  btn.disabled=true;
+  try{
+    const {error}=await db.auth.signInWithPassword({
+      email:$('email').value.trim(),
+      password:$('password').value
+    });
+    if(error) throw error;
+    $('password').value='';
+    await openDashboard();
+  }catch(e){
+    $('loginError').textContent=e.message;
+  }finally{
+    btn.disabled=false;
+  }
+};
+
+$('logout').onclick=async ()=>{
+  reset();
+  const {error}=await db.auth.signOut();
+  if(error) $('loginError').textContent=error.message;
+};
+
+async function loadOrders(){
+  if(!active || loading) return;
+  loading=true;
+  const current=generation;
+
+  try{
+    const access=await db.rpc('is_admin');
+    if(current!==generation) return;
+    if(access.error || access.data!==true){
+      reset();
+      $('loginError').textContent='Доступ не подтверждён';
+      return;
+    }
+
+    const {data,error}=await db
+      .from('orders')
+      .select('*,order_items(*)')
+      .order('created_at',{ascending:false})
+      .limit(100);
+
+    if(current!==generation) return;
+    if(error) throw error;
+
+    if(known && data.some(o=>o.status==='new' && !known.has(o.id))){
+      beep();
+    }
+
+    known=new Set(data.map(o=>o.id));
+    orders=data;
+    render();
+    $('message').textContent='Обновлено: '+new Date().toLocaleTimeString('ru-RU');
+  }catch(e){
+    if(current===generation)
+      $('message').textContent='Ошибка: '+e.message;
+  }finally{
+    loading=false;
+  }
+}
+
+function render(){
+  $('newCount').textContent=orders.filter(o=>o.status==='new').length;
+
+  $('activeCount').textContent=orders.filter(o=>
+    ['accepted','cooking','ready'].includes(o.status)).length;
+
+  const done=orders.filter(o=>o.status==='completed');
+  $('doneCount').textContent=done.length;
+  $('revenue').textContent=money(done.reduce((s,o)=>s+Number(o.total),0));
+
+  const filter=$('filter').value;
+  const visible=orders.filter(o=>filter==='all'||o.status===filter);
+
+  $('orders').innerHTML=visible.map(o=>`
+    <article class="order ${o.status==='new'?'new':''}">
+      <h2>${money(o.total)}</h2>
+      <p class="muted">№ ${escapeHtml(o.id.slice(0,8))}</p>
+      <p>${escapeHtml(new Date(o.created_at).toLocaleString('ru-RU'))}</p>
+      <p>Клиент: ${escapeHtml(o.customer_name)}</p>
+      <p>Телефон: ${escapeHtml(o.phone)}</p>
+      <p>${o.delivery_type==='delivery'?'Доставка':'Самовывоз'}</p>
+      <p>${escapeHtml(o.address)}</p>
+      <hr>
+      ${(o.order_items||[]).map(i=>`
+        <p>${escapeHtml(i.product_name)} × ${escapeHtml(i.quantity)}
+        — ${money(i.price*i.quantity)}</p>
+      `).join('')}
+      <select data-id="${escapeHtml(o.id)}">
+        ${Object.entries(statuses).map(([k,v])=>`
+          <option value="${k}" ${o.status===k?'selected':''}>
+            ${v}
+          </option>
+        `).join('')}
+      </select>
+    </article>
+  `).join('') || '<p>Заказов нет</p>';
+}
+
+$('orders').onchange=async e=>{
+  const id=e.target.dataset.id;
+  if(!id || !active) return;
+
+  const order=orders.find(o=>o.id===id);
+  if(!order) return;
+
+  const status=e.target.value;
+  if(!confirm('Изменить статус на «'+statuses[status]+'»?')){
+    render();
+    return;
+  }
+
+  const current=generation;
+  const {data,error}=await db.from('orders')
+    .update({status})
+    .eq('id',id)
+    .eq('status',order.status)
+    .select('id');
+
+  if(current!==generation) return;
+
+  if(error || !data?.length){
+    alert(error?.message || 'Заказ изменён или недоступен');
+    render();
+  }else{
+    order.status=status;
+    render();
+  }
+
+  await loadOrders();
+};
+
+$('filter').onchange=render;
+$('refresh').onclick=loadOrders;
+
+db.auth.onAuthStateChange(event=>{
+  if(event==='SIGNED_OUT') reset();
+});
+
+db.auth.getSession().then(({data})=>{
+  if(data.session) openDashboard();
+});
+</script>
+</body>
+</html>
