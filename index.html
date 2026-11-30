@@ -6,185 +6,243 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BLACK COFFEE — Кофейня</title>
 <style>
-* {
-    box-sizing: border-box;
-    scroll-behavior: smooth;
-}
-body {
-    margin: 0;
-    background: #101010;
-    color: #ffffff;
-    font-family: Arial, sans-serif;
-}
-header {
-    padding: 22px 6%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 20px;
-    background: #151515;
-}
-.logo {
-    color: #d4ae76;
-    font-size: 24px;
-    font-weight: bold;
-    letter-spacing: 3px;
-}
-nav a {
-    color: white;
-    margin-right: 15px;
-    text-decoration: none;
-}
-.hero {
-    min-height: 85vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 30px;
-    background: linear-gradient(#0007,#000c),
-    url('https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=1800') center/cover;
-}
-h1 {
-    font-size: clamp(42px, 8vw, 90px);
-    letter-spacing: 6px;
-    margin: 15px 0;
-}
-.hero p {
-    font-size: 21px;
-    color: #ddd;
-}
-.btn {
-    display: inline-block;
-    background: #d4ae76;
-    color: #111;
-    padding: 16px 30px;
-    border-radius: 6px;
-    text-decoration: none;
-    font-weight: bold;
-    margin: 10px;
-}
-.btn:hover {
-    background: #f0cd99;
-}
-section {
-    padding: 65px 6%;
-    text-align: center;
-}
-h2 {
-    color: #d4ae76;
-    font-size: 36px;
-}
-.menu {
-    display: grid;
-    grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
-    gap: 25px;
-}
-.item {
-    background: #1c1c1c;
-    border-radius: 12px;
-    overflow: hidden;
-    padding-bottom: 20px;
-    transition: transform .3s;
-}
-.item:hover {
-    transform: translateY(-5px);
-}
-.item img {
-    width: 100%;
-    height: 240px;
-    object-fit: cover;
-}
-.price {
-    color: #d4ae76;
-    font-size: 23px;
-    font-weight: bold;
-}
-footer {
-    background: #080808;
-    padding: 30px;
-    text-align: center;
-    color: #999;
+*{box-sizing:border-box;scroll-behavior:smooth}
+body{margin:0;background:#101010;color:white;font-family:Arial,sans-serif}
+header{position:sticky;top:0;z-index:10;background:#151515;padding:20px 5%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:15px}
+.logo{color:#d4ae76;font-size:23px;font-weight:bold;letter-spacing:3px}
+nav a{color:white;text-decoration:none;margin:8px}
+button,.btn{background:#d4ae76;color:#111;border:0;border-radius:7px;padding:13px 20px;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;font-size:15px}
+button:hover,.btn:hover{background:#f0cd99}
+.hero{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:25px;background:linear-gradient(#0006,#000c),url('https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=1800') center/cover}
+h1{font-size:clamp(38px,8vw,90px);letter-spacing:5px;margin:15px 0}
+h2{font-size:34px;color:#d4ae76}
+.hero p{font-size:22px;color:#ddd}
+section{padding:60px 6%;text-align:center;scroll-margin-top:110px}
+.categories{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-bottom:30px}
+.categories button{background:#242424;color:white}
+.categories button.active{background:#d4ae76;color:#111}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:22px}
+.item{background:#1c1c1c;border-radius:12px;overflow:hidden;padding-bottom:22px;transition:transform .25s}
+.item:hover{transform:translateY(-5px)}
+.item img{width:100%;height:220px;object-fit:cover}
+.item p{color:#aaa;padding:0 12px;min-height:40px}
+.price{font-size:23px;color:#d4ae76;font-weight:bold;margin:15px}
+.cart{position:fixed;right:0;top:0;width:min(420px,100%);height:100%;background:#191919;z-index:30;padding:25px;overflow:auto;box-shadow:-10px 0 40px #0008}
+.cart[hidden]{display:none}
+.cart-head{display:flex;justify-content:space-between;align-items:center}
+.cart-row{border-bottom:1px solid #444;padding:18px 0}
+.controls{display:flex;align-items:center;gap:12px;margin-top:12px}
+.controls button{padding:8px 14px}
+.remove{background:#333;color:white}
+.total{font-size:26px;color:#d4ae76;margin:25px 0}
+.overlay{position:fixed;inset:0;background:#0009;z-index:20}
+.overlay[hidden]{display:none}
+footer{padding:30px;text-align:center;background:#080808;color:#999}
+#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#d4ae76;color:#111;padding:14px 22px;border-radius:8px;z-index:40}
+#toast[hidden]{display:none}
+@media(max-width:600px){
+header{justify-content:center}
+nav{display:flex;flex-wrap:wrap;justify-content:center}
+section{padding:40px 5%}
+.hero{min-height:70vh}
 }
 </style>
 </head>
 <body>
 
 <header>
-    <div class="logo">BLACK COFFEE</div>
-    <nav>
-        <a href="#home">Главная</a>
-        <a href="#menu">Меню</a>
-        <a href="#about">О нас</a>
-        <a href="#contacts">Контакты</a>
-    </nav>
+<div class="logo">BLACK COFFEE</div>
+<nav>
+<a href="#home">Главная</a>
+<a href="#menu">Меню</a>
+<a href="#about">О нас</a>
+<a href="#contacts">Контакты</a>
+</nav>
+<button onclick="openCart()">Корзина (<span id="count">0</span>)</button>
 </header>
 
 <div class="hero" id="home">
-    <h1>BLACK COFFEE</h1>
-    <p>Больше, чем просто кофе.</p>
-    <a class="btn" href="#menu">Посмотреть меню</a>
-    <a class="btn" href="#booking">Забронировать столик</a>
+<h1>BLACK COFFEE</h1>
+<p>Больше, чем просто кофе.</p>
+<a class="btn" href="#menu">Посмотреть меню</a>
+<a class="btn" href="#booking">Забронировать столик</a>
 </div>
 
 <section id="menu">
-    <h2>Наше меню</h2>
-    <div class="menu">
-
-        <div class="item">
-            <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600" alt="Капучино">
-            <h3>Капучино</h3>
-            <p>Нежный кофе с молочной пеной</p>
-            <div class="price">250 ₽</div>
-        </div>
-
-        <div class="item">
-            <img src="https://images.unsplash.com/photo-1541167760496-1628856ab772?w=600" alt="Латте">
-            <h3>Латте</h3>
-            <p>Мягкий сливочный вкус</p>
-            <div class="price">290 ₽</div>
-        </div>
-
-        <div class="item">
-            <img src="https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=600" alt="Круассан">
-            <h3>Круассан</h3>
-            <p>Свежая ароматная выпечка</p>
-            <div class="price">220 ₽</div>
-        </div>
-
-        <div class="item">
-            <img src="https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600" alt="Десерт">
-            <h3>Шоколадный десерт</h3>
-            <p>Насыщенный шоколадный вкус</p>
-            <div class="price">350 ₽</div>
-        </div>
-
-    </div>
+<h2>Наше меню</h2>
+<p>Выберите то, что вам по вкусу</p>
+<div class="categories" id="categories"></div>
+<div class="menu" id="products"></div>
 </section>
 
 <section id="about">
-    <h2>О нашей кофейне</h2>
-    <p>BLACK COFFEE — место, где встречаются вкус, стиль и атмосфера.</p>
-    <p>Отборные кофейные зёрна, свежие десерты и уютный интерьер.</p>
+<h2>О нашей кофейне</h2>
+<p>BLACK COFFEE — место, где встречаются вкус, стиль и атмосфера.</p>
+<p>Отборные кофейные зёрна, свежие блюда и уютный интерьер.</p>
 </section>
 
 <section id="booking">
-    <h2>Бронирование столика</h2>
-    <p>Онлайн-бронирование скоро станет доступно.</p>
+<h2>Бронирование столика</h2>
+<p>Онлайн-бронирование скоро станет доступно.</p>
 </section>
 
 <section id="contacts">
-    <h2>Контакты</h2>
-    <p>Ростов-на-Дону</p>
-    <p>Ежедневно с 08:00 до 22:00</p>
-    <p>Демонстрационная версия кофейни</p>
+<h2>Контакты</h2>
+<p>Ростов-на-Дону</p>
+<p>Ежедневно с 08:00 до 22:00</p>
+<p>Демонстрационная версия кофейни</p>
 </section>
 
-<footer>
-    © 2026 BLACK COFFEE
-</footer>
+<footer>© 2026 BLACK COFFEE</footer>
+
+<div class="overlay" id="overlay" hidden onclick="closeCart()"></div>
+
+<aside class="cart" id="cart" hidden>
+<div class="cart-head">
+<h2>Ваш заказ</h2>
+<button onclick="closeCart()">✕</button>
+</div>
+<div id="cartItems"></div>
+<div class="total">Итого: <span id="total">0</span> ₽</div>
+<button id="checkout" onclick="checkout()">Оформить заказ</button>
+<button class="remove" onclick="clearCart()">Очистить</button>
+<p style="color:#aaa">Демонстрационная корзина</p>
+</aside>
+
+<div id="toast" hidden>Добавлено в корзину</div>
+
+<script>
+const products = [
+[1,'Капучино',250,'Кофе','Нежный кофе с молочной пеной','1509042239860-f550ce710b93'],
+[2,'Латте',290,'Кофе','Мягкий сливочный вкус','1541167760496-1628856ab772'],
+[3,'Американо',190,'Кофе','Классический чёрный кофе','1501339847302-ac426a4a7cbb'],
+[4,'Эспрессо',150,'Кофе','Насыщенный аромат','1510707577719-ae7c14805e3a'],
+[5,'Круассан',220,'Завтраки','Свежая ароматная выпечка','1555507036-ab1f4038808a'],
+[6,'Сырники',390,'Завтраки','Творожные сырники со сметаной','1528207776546-365bb710ee93'],
+[7,'Омлет',350,'Завтраки','Воздушный омлет','1525351484163-7529414344d8'],
+[8,'Бургер',590,'Основные блюда','Сочная котлета и свежие овощи','1568901346375-23c9450c58cd'],
+[9,'Паста',550,'Основные блюда','Паста в сливочном соусе','1473093295043-cdd812d0e601'],
+[10,'Пицца',690,'Основные блюда','Хрустящее тесто и сыр','1574071318508-1cdbab80d002'],
+[11,'Чизкейк',350,'Десерты','Нежный сливочный десерт','1533134242443-d4fd215305ad'],
+[12,'Шоколадный торт',390,'Десерты','Насыщенный шоколадный вкус','1578985545062-69928b1d9587'],
+[13,'Мороженое',250,'Десерты','Сливочное мороженое','1563805042-7684c019e1cb'],
+[14,'Лимонад',290,'Напитки','Освежающий лимонад','1513558161293-cdaf765edfd7'],
+[15,'Апельсиновый сок',300,'Напитки','Свежевыжатый сок','1600271886742-f049cd451bba']
+];
+
+let cart = {};
+try {
+cart = JSON.parse(localStorage.getItem('blackcoffee_cart')) || {};
+} catch(e) {}
+
+let category = 'Все';
+let toastTimer;
+const el = id => document.getElementById(id);
+
+function renderMenu(){
+const categories = ['Все','Кофе','Завтраки','Основные блюда','Десерты','Напитки'];
+
+el('categories').innerHTML = categories.map(c =>
+`<button class="${category===c?'active':''}" onclick="selectCategory('${c}')">${c}</button>`
+).join('');
+
+el('products').innerHTML = products
+.filter(p => category==='Все' || p[3]===category)
+.map(p => `
+<div class="item">
+<img loading="lazy" src="https://images.unsplash.com/photo-${p[5]}?w=600&fit=crop" alt="${p[1]}">
+<h3>${p[1]}</h3>
+<p>${p[4]}</p>
+<div class="price">${p[2]} ₽</div>
+<button onclick="add(${p[0]})">+ В корзину</button>
+</div>
+`).join('');
+}
+
+function selectCategory(c){
+category=c;
+renderMenu();
+}
+
+function add(id){
+cart[id]=(cart[id]||0)+1;
+updateCart();
+el('toast').hidden=false;
+clearTimeout(toastTimer);
+toastTimer=setTimeout(()=>{
+el('toast').hidden=true;
+},1500);
+}
+
+function change(id,amount){
+cart[id]=(cart[id]||0)+amount;
+if(cart[id]<=0) delete cart[id];
+updateCart();
+}
+
+function removeItem(id){
+delete cart[id];
+updateCart();
+}
+
+function clearCart(){
+cart={};
+updateCart();
+}
+
+function updateCart(){
+try {
+localStorage.setItem('blackcoffee_cart',JSON.stringify(cart));
+} catch(e) {}
+
+let total=0;
+let count=0;
+let html='';
+
+products.forEach(p=>{
+const q=cart[p[0]]||0;
+if(!q)return;
+total+=p[2]*q;
+count+=q;
+
+html+=`
+<div class="cart-row">
+<strong>${p[1]}</strong>
+<p>${p[2]*q} ₽</p>
+<div class="controls">
+<button onclick="change(${p[0]},-1)">−</button>
+<span>${q}</span>
+<button onclick="change(${p[0]},1)">+</button>
+<button class="remove" onclick="removeItem(${p[0]})">Удалить</button>
+</div>
+</div>`;
+});
+
+el('count').textContent=count;
+el('total').textContent=total;
+el('cartItems').innerHTML=html||'<p>Ваша корзина пока пуста</p>';
+el('checkout').disabled=count===0;
+}
+
+function openCart(){
+el('cart').hidden=false;
+el('overlay').hidden=false;
+document.body.style.overflow='hidden';
+}
+
+function closeCart(){
+el('cart').hidden=true;
+el('overlay').hidden=true;
+document.body.style.overflow='';
+}
+
+function checkout(){
+alert('Это демонстрационная версия. Отправка заказа администратору будет подключена позже.');
+}
+
+renderMenu();
+updateCart();
+</script>
 
 </body>
 </html>
