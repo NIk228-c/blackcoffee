@@ -72,6 +72,51 @@ button:disabled{opacity:.5}
 </select>
 <p id="message" class="muted"></p>
 <div id="orders"></div>
+  
+<hr>
+<h2>Управление меню</h2>
+
+<div class="panel">
+  <h2>Добавить или изменить товар</h2>
+
+  <form id="productForm">
+    <input id="productId" type="hidden">
+
+    <label>Название</label>
+    <input id="productName" required>
+
+    <label>Описание</label>
+    <input id="productDescription">
+
+    <label>Категория</label>
+    <input id="productCategory" required>
+
+    <label>Цена (руб.)</label>
+    <input id="productPrice" type="number"
+           min="0" step="1" required>
+
+    <label>Ссылка на фотографию</label>
+    <input id="productImage" type="url">
+
+    <label>
+      <input id="productAvailable"
+             type="checkbox"
+             style="width:auto" checked>
+      В наличии
+    </label>
+
+    <div>
+      <button type="submit">Сохранить товар</button>
+      <button type="reset">Очистить</button>
+    </div>
+  </form>
+
+  <p id="productMessage"></p>
+</div>
+
+<h2>Все товары</h2>
+<div id="productsList"></div>
+
 </section>
 </main>
 
@@ -311,6 +356,139 @@ db.auth.onAuthStateChange(event=>{
 db.auth.getSession().then(({data})=>{
   if(data.session) openDashboard();
 });
+  
+let products = [];
+
+async function loadProducts(){
+  if(!active) return;
+
+  const current = generation;
+
+  const {data,error} = await db
+    .from('products')
+    .select('*')
+    .order('category')
+    .order('name');
+
+  if(current !== generation || !active) return;
+
+  if(error){
+    $('productMessage').textContent = error.message;
+    return;
+  }
+
+  products = data;
+
+  $('productsList').innerHTML = products.map((p,i)=>`
+    <div class="panel">
+      <h2>${escapeHtml(p.name)}</h2>
+      <p>${escapeHtml(p.description)}</p>
+      <p>Категория: ${escapeHtml(p.category)}</p>
+      <h2>${money(p.price)}</h2>
+      <p>${p.available ? 'В наличии' : 'Скрыт из меню'}</p>
+      <button type="button" data-edit="${i}">
+        Редактировать
+      </button>
+    </div>
+  `).join('');
+}
+
+$('productsList').onclick = e=>{
+  if(!active || e.target.dataset.edit === undefined) return;
+
+  const p = products[Number(e.target.dataset.edit)];
+  if(!p) return;
+
+  $('productId').value = p.id;
+  $('productName').value = p.name;
+  $('productDescription').value = p.description || '';
+  $('productCategory').value = p.category;
+  $('productPrice').value = p.price;
+  $('productImage').value = p.image_url || '';
+  $('productAvailable').checked = p.available;
+
+  $('productForm').scrollIntoView({
+    behavior:'smooth'
+  });
+};
+
+$('productForm').onreset = ()=>{
+  $('productId').value = '';
+  $('productMessage').textContent = '';
+};
+
+$('productForm').onsubmit = async e=>{
+  e.preventDefault();
+  if(!active) return;
+
+  const current = generation;
+  const btn = e.target.querySelector('button[type="submit"]');
+  btn.disabled = true;
+
+  try{
+    const id = $('productId').value;
+    const image = $('productImage').value.trim();
+
+    if(image && !/^https:\/\//i.test(image)){
+      throw new Error('Ссылка должна начинаться с https://');
+    }
+
+    const product = {
+      name: $('productName').value.trim(),
+      description: $('productDescription').value.trim(),
+      category: $('productCategory').value.trim(),
+      price: Number($('productPrice').value),
+      image_url: image || null,
+      available: $('productAvailable').checked
+    };
+
+    if(!product.name || !product.category ||
+       !Number.isInteger(product.price) ||
+       product.price < 0){
+      throw new Error('Проверь название, категорию и цену');
+    }
+
+    const query = id
+      ? db.from('products').update(product).eq('id',id)
+      : db.from('products').insert(product);
+
+    const {data,error} = await query.select('id');
+
+    if(current !== generation) return;
+
+    if(error) throw error;
+    if(!data?.length) throw new Error('Товар не сохранён');
+
+    $('productForm').reset();
+    $('productMessage').textContent = 'Товар успешно сохранён!';
+
+    await loadProducts();
+
+  }catch(error){
+    if(current === generation)
+      $('productMessage').textContent = 'Ошибка: '+error.message;
+  }finally{
+    btn.disabled = false;
+  }
+};
+
+const originalOpenDashboard = openDashboard;
+
+openDashboard = async function(){
+  await originalOpenDashboard();
+  if(active) await loadProducts();
+};
+
+const originalReset = reset;
+
+reset = function(){
+  originalReset();
+  products = [];
+  $('productsList').replaceChildren();
+  $('productForm').reset();
+  $('productMessage').textContent = '';
+};
+
 </script>
 </body>
 </html>
