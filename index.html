@@ -261,8 +261,79 @@ el('overlay').hidden=true;
 document.body.style.overflow='';
 }
 
-function checkout(){
-alert('Это демонстрационная версия. Отправка заказа администратору будет подключена позже.');
+async function checkout() {
+  const items = products
+    .filter(p => Number(cart[p[0]]) > 0)
+    .map(p => ({
+      product_id: p[0],
+      quantity: Number(cart[p[0]])
+    }));
+
+  if (!items.length) {
+    alert('Корзина пуста');
+    return;
+  }
+
+  const name = prompt('Введите ваше имя:');
+  if (!name || !name.trim()) return;
+
+  const phone = prompt('Введите номер телефона:');
+  if (!phone || !phone.trim()) return;
+
+  const delivery = confirm(
+    'Нажмите OK для доставки или Отмена для самовывоза'
+  );
+
+  const deliveryType = delivery ? 'delivery' : 'pickup';
+
+  let address = null;
+
+  if (delivery) {
+    address = prompt('Введите адрес доставки:');
+    if (!address || !address.trim()) return;
+  }
+
+  const button = document.getElementById('checkout');
+  button.disabled = true;
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL.replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '') +
+      '/rest/v1/rpc/create_order',
+      {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          p_name: name.trim(),
+          p_phone: phone.trim(),
+          p_delivery_type: deliveryType,
+          p_address: address,
+          p_items: items
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.message || 'Ошибка заказа');
+    }
+
+    cart = {};
+    updateCart();
+    closeCart();
+
+    alert('Заказ успешно оформлен! Номер: ' + result);
+
+  } catch (error) {
+    console.error(error);
+    alert('Ошибка оформления: ' + error.message);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 loadProducts();
