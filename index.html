@@ -274,24 +274,133 @@ async function checkout() {
     return;
   }
 
-  const name = prompt('Введите ваше имя:');
-  if (!name || !name.trim()) return;
+const orderData = await new Promise(resolve => {
+    const modal = document.createElement('dialog');
 
-  const phone = prompt('Введите номер телефона:');
-  if (!phone || !phone.trim()) return;
+    modal.style.cssText = `
+        background:#202020;
+        color:white;
+        border:1px solid #d4a65e;
+        border-radius:18px;
+        padding:25px;
+        width:420px;
+        max-width:90vw;
+        box-sizing:border-box;
+    `;
 
-  const delivery = confirm(
-    'Нажмите OK для доставки или Отмена для самовывоза'
-  );
+    modal.innerHTML = `
+        <form id="orderForm" style="display:grid;gap:15px">
+            <h2 style="color:#d4a65e;margin:0">
+                Оформление заказа
+            </h2>
 
-  const deliveryType = delivery ? 'delivery' : 'pickup';
+            <label>Ваше имя</label>
+            <input name="name" required
+                placeholder="Введите имя">
 
-  let address = null;
+            <label>Номер телефона</label>
+            <input name="phone" type="tel" required
+                placeholder="+7 (999) 000-00-00">
 
-  if (delivery) {
-    address = prompt('Введите адрес доставки:');
-    if (!address || !address.trim()) return;
-  }
+            <label>Способ получения</label>
+            <select name="delivery">
+                <option value="pickup">Самовывоз</option>
+                <option value="delivery">Доставка</option>
+            </select>
+
+            <input name="address" hidden
+                placeholder="Улица, дом, квартира">
+
+            <button type="submit">
+                Подтвердить заказ
+            </button>
+
+            <button type="button" id="cancelOrder">
+                Отмена
+            </button>
+        </form>
+    `;
+
+    document.body.appendChild(modal);
+
+    modal.querySelectorAll('input, select, button')
+        .forEach(el => {
+            el.style.cssText = `
+                padding:12px;
+                border-radius:8px;
+                border:1px solid #555;
+                background:#303030;
+                color:white;
+                font-size:16px;
+                width:100%;
+                box-sizing:border-box;
+            `;
+        });
+
+    const form = modal.querySelector('form');
+    const addressField = form.elements.address;
+
+    form.elements.delivery.onchange = () => {
+        const delivery =
+            form.elements.delivery.value === 'delivery';
+
+        addressField.hidden = !delivery;
+        addressField.required = delivery;
+    };
+
+    const finish = data => {
+        modal.close();
+        modal.remove();
+        resolve(data);
+    };
+
+    form.onsubmit = event => {
+        event.preventDefault();
+
+        const name = form.elements.name.value.trim();
+        const phone = form.elements.phone.value.trim();
+        const deliveryType = form.elements.delivery.value;
+        const address = addressField.value.trim();
+
+        if (!name || phone.replace(/\D/g, '').length < 10) {
+            alert('Проверьте имя и номер телефона');
+            return;
+        }
+
+        if (deliveryType === 'delivery' && !address) {
+            alert('Введите адрес доставки');
+            return;
+        }
+
+        finish({
+            name,
+            phone,
+            deliveryType,
+            address: deliveryType === 'delivery'
+                ? address : null
+        });
+    };
+
+    modal.querySelector('#cancelOrder').onclick =
+        () => finish(null);
+
+    modal.oncancel = event => {
+        event.preventDefault();
+        finish(null);
+    };
+
+    form.querySelector('[type="submit"]').style.background =
+        '#d4a65e';
+
+    form.querySelector('[type="submit"]').style.color =
+        '#181818';
+
+    modal.showModal();
+});
+
+if (!orderData) return;
+
+const { name, phone, deliveryType, address } = orderData;
 
   const button = document.getElementById('checkout');
   button.disabled = true;
