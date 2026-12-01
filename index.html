@@ -165,12 +165,22 @@ let toastTimer;
 const el = id => document.getElementById(id);
 
 function renderMenu(){
-const categories = ['Все','Кофе','Завтраки','Основные блюда','Десерты','Напитки'];
+const categories = [
+  'Все',
+  ...new Set(products.map(p => p[3]).filter(c => c && c !== 'Все'))
+];
 
-el('categories').innerHTML = categories.map(c =>
-`<button class="${category===c?'active':''}" onclick="selectCategory('${c}')">${c}</button>`
-).join('');
+if (!categories.includes(category)) category = 'Все';
 
+el('categories').replaceChildren();
+
+categories.forEach(c => {
+  const btn = document.createElement('button');
+  btn.className = category === c ? 'active' : '';
+  btn.textContent = c;
+  btn.onclick = () => selectCategory(c);
+  el('categories').appendChild(btn);
+});
 el('products').innerHTML = products
 .filter(p => category==='Все' || p[3]===category)
 .map(p => `
