@@ -175,7 +175,7 @@ el('products').innerHTML = products
 .filter(p => category==='Все' || p[3]===category)
 .map(p => `
 <div class="item">
-<img loading="lazy" src="https://images.unsplash.com/photo-${p[5]}?w=600&fit=crop" alt="${p[1]}">
+<img loading="lazy" src="${p[5].startsWith('https://') ? p[5].replace(/"/g,'&quot;') : 'https://images.unsplash.com/photo-' + encodeURIComponent(p[5]) + '?w=600&fit=crop'}" alt="Фото товара">
 <h3>${p[1]}</h3>
 <p>${p[4]}</p>
 <div class="price">${p[2]} ₽</div>
