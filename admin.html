@@ -98,6 +98,22 @@ button:disabled{opacity:.5}
     <label>Ссылка на фотографию</label>
     <input id="productImage" type="text">
 
+<label>Загрузить фотографию с устройства</label>
+
+<input id="productFile" type="file"
+       accept="image/jpeg,image/png,image/webp">
+
+<button type="button" id="uploadImage">
+  Загрузить фотографию
+</button>
+
+<p id="uploadMessage"></p>
+
+<img id="imagePreview"
+     style="width:100%;max-width:250px;
+     border-radius:12px;margin:10px 0;"
+     hidden>
+
     <label>
       <input id="productAvailable"
              type="checkbox"
@@ -486,6 +502,64 @@ reset = function(){
   $('productForm').reset();
   $('productMessage').textContent = '';
 };
+
+$('uploadImage').addEventListener('click', async () => {
+  const file = $('productFile').files[0];
+  const msg = $('uploadMessage');
+  const btn = $('uploadImage');
+
+  if (!file) {
+    msg.textContent = 'Выберите фотографию';
+    return;
+  }
+
+  const types = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp'
+  };
+
+  if (!types[file.type]) {
+    msg.textContent = 'Разрешены JPG, PNG и WEBP';
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    msg.textContent = 'Максимальный размер — 5 МБ';
+    return;
+  }
+
+  btn.disabled = true;
+  msg.textContent = 'Загрузка фотографии...';
+
+  try {
+    const path = crypto.randomUUID() + '.' + types[file.type];
+
+    const { error } = await db.storage
+      .from('product-images')
+      .upload(path, file, {
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (error) throw error;
+
+    const { data } = db.storage
+      .from('product-images')
+      .getPublicUrl(path);
+
+    $('productImage').value = data.publicUrl;
+    $('imagePreview').src = data.publicUrl;
+    $('imagePreview').hidden = false;
+
+    msg.textContent = 'Фото успешно загружено!';
+
+  } catch (error) {
+    msg.textContent = 'Ошибка: ' + error.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 </script>
 </body>
