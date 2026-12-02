@@ -57,6 +57,20 @@ nav{display:flex;flex-wrap:wrap;justify-content:center}
 section{padding:40px 5%}
 .hero{min-height:70vh}
 }
+  .hero .btn,
+.hero button {
+  display: inline-block;
+  margin: 0;
+  width: 260px;
+  max-width: 100%;
+}
+
+.hero .btn + .btn,
+.hero button + button,
+.hero .btn + button,
+.hero button + .btn {
+  margin-top: 15px;
+}
 </style>
 </head>
 <body>
